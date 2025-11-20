@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blood Bank Management System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&amp;family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      letter-spacing: -0.01em;
+      background: #fef2f2;
+    }
+    html {
+      height: 100%;
+    }
+    
+    .gradient-bg {
+      background: linear-gradient(135deg, #dc2626 0%, #b91c1c 50%, #991b1b 100%);
+    }
+    
+    .card-hover {
+      transition: all 0.3s ease;
+    }
+    
+    .card-hover:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+    }
+    
+    .fade-in {
+      animation: fadeIn 0.6s ease-in;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .pulse-animation {
+      animation: pulse 2s ease-in-out infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.8; }
+    }
+
+    .center-heading {
+      text-align: center;
+    }
+    
+    h1, h2, h3, h4, h5, h6 {
+      font-family: 'Sora', 'Plus Jakarta Sans', system-ui, sans-serif;
+      letter-spacing: -0.02em;
+      font-weight: 700;
+    }
+    
+    .hero-text {
+      font-family: 'Sora', sans-serif;
+      letter-spacing: -0.03em;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="/_sdk/element_sdk.js" type="text/javascript"></script>
+ </head>
+ <body>
+  <div id="app" class="min-h-full"></div>
+  <script>
+    let donors = [];
+    let isLoading = false;
+    let currentPage = 'home';
+
+    const bloodBanks = [
+      { name: "Central City Hospital", location: "123 Main Street, Downtown", phone: "(555) 100-1000", hours: "24/7", types: ["A+", "O+", "B+", "AB+"] },
+      { name: "RedCross Regional Center", location: "456 Health Ave, Midtown", phone: "(555) 200-2000", hours: "8AM - 8PM", types: ["O-", "A-", "B-", "AB-"] },
+      { name: "Community Medical Center", location: "789 Care Road, Uptown", phone: "(555) 300-3000", hours: "24/7", types: ["A+", "O+", "O-"] },
+      { name: "University Hospital", location: "321 Campus Drive, West Side", phone: "(555) 400-4000", hours: "9AM - 9PM", types: ["AB+", "B+", "A+"] },
+      { name: "Memorial Blood Services", location: "555 Memorial Lane, East End", phone: "(555) 500-5000", hours: "24/7", types: ["O+", "O-", "A-", "B-"] },
+      { name: "Hope Medical Complex", location: "777 Hope Street, South District", phone: "(555) 600-6000", hours: "7AM - 10PM", types: ["AB-", "AB+", "B+"] }
+    ];
+
+    // Load donors from localStorage
+    function loadDonors() {
+      const saved = localStorage.getItem('bloodBankDonors');
+      if (saved) {
+        donors = JSON.parse(saved);
+      }
+    }
+
+    // Save donors to localStorage
+    function saveDonors() {
+      localStorage.setItem('bloodBankDonors', JSON.stringify(donors));
+    }
+
+    function initializeApp() {
+      loadDonors();
+      renderApp();
+    }
+
+    function renderApp() {
+      const app = document.getElementById('app');
+      
+      app.innerHTML = `
+        <nav style="background: #ffffff; border-bottom: 3px solid #dc2626;" class="shadow-lg sticky top-0 z-50">
+          <div class="max-w-7xl mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+              <div class="flex-1"></div>
+              <div class="flex flex-col items-center gap-3">
+                <h2 style="color: #dc2626; font-size: 22.4px; font-family: 'Sora', sans-serif;" class="font-extrabold text-center">Give Blood, Give Life</h2>
+                <svg width="56" height="56" viewBox="0 0 24 24" fill="#dc2626">
+                  <path d="M12 2c-1.1 4.7-6 8.6-6 12.5C6 18.4 8.7 21 12 21s6-2.6 6-6.5C18 10.6 13.1 6.7 12 2z"/>
+                </svg>
+                <div class="text-center">
+                  <h1 style="color: #1f2937; font-size: 28.8px;" class="font-bold leading-tight">LifeSaver Blood Bank</h1>
+                  <p style="color: #dc2626; font-size: 12.8px;" class="font-semibold mt-1">Created by Laamiya Fathema</p>
+                </div>
+              </div>
+              <div class="flex-1"></div>
+              <div class="flex gap-2 absolute right-6">
+                <button onclick="navigateTo('home')" id="nav-home" style="color: #1f2937; font-size: 15.2px;" class="px-5 py-2 rounded-lg font-semibold transition-all">
+                  Home
+                </button>
+                <button onclick="navigateTo('donors')" id="nav-donors" style="color: #1f2937; font-size: 15.2px;" class="px-5 py-2 rounded-lg font-semibold transition-all">
+                  Donors
+                </button>
+                <button onclick="navigateTo('search')" id="nav-search" style="color: #1f2937; font-size: 15.2px;" class="px-5 py-2 rounded-lg font-semibold transition-all">
+                  Search Banks
+                </button>
+                <button onclick="navigateTo('about')" id="nav-about" style="color: #1f2937; font-size: 15.2px;" class="px-5 py-2 rounded-lg font-semibold transition-all">
+                  About Us
+                </button>
+                <button onclick="navigateTo('contact')" id="nav-contact" style="color: #1f2937; font-size: 15.2px;" class="px-5 py-2 rounded-lg font-semibold transition-all">
+                  Contact
+                </button>
+              </div>
+            </div>
+          </div>
+        </nav>
+
+        <main id="main-content" class="flex-1"></main>
+
+        <footer style="background: #ffffff; border-top: 2px solid rgba(239, 68, 68, 0.2);" class="mt-20">
+          <div class="max-w-7xl mx-auto px-6 py-10">
+            <div class="mb-8">
+              <h3 style="color: #1f2937; font-size: 17.6px;" class="font-bold mb-4 center-heading">LifeSaver Blood Bank</h3>
+              <p style="color: #1f2937; font-size: 13.6px; opacity: 0.7; text-align: center;">Saving lives through blood donation</p>
+            </div>
+            <div class="border-t pt-6" style="border-color: rgba(239, 68, 68, 0.2);">
+              <p style="color: #1f2937; font-size: 12.8px; opacity: 0.6; text-align: center;" class="font-medium">All rights reserved.</p>
+            </div>
+          </div>
+        </footer>
+
+        <div id="toast" class="fixed bottom-8 right-8 px-6 py-4 rounded-xl shadow-2xl hidden transition-all">
+          <p id="toast-message" style="font-size: 16px;"></p>
+        </div>
+      `;
+
+      updateNavigation();
+      renderCurrentPage();
+    }
+
+    function updateNavigation() {
+      const navButtons = ['nav-home', 'nav-donors', 'nav-search', 'nav-about', 'nav-contact'];
+      const pages = ['home', 'donors', 'search', 'about', 'contact'];
+      
+      navButtons.forEach((btnId, index) => {
+        const btn = document.getElementById(btnId);
+        if (btn) {
+          if (pages[index] === currentPage) {
+            btn.style.background = '#dc2626';
+            btn.style.color = 'white';
+          } else {
+            btn.style.background = 'transparent';
+            btn.style.color = '#1f2937';
+          }
+        }
+      });
+    }
+
+    function navigateTo(page) {
+      currentPage = page;
+      updateNavigation();
+      renderCurrentPage();
+    }
+
+    function renderCurrentPage() {
+      switch(currentPage) {
+        case 'home':
+          renderHomePage();
+          break;
+        case 'donors':
+          renderDonorsPage();
+          break;
+        case 'search':
+          renderSearchPage();
+          break;
+        case 'about':
+          renderAboutPage();
+          break;
+        case 'contact':
+          renderContactPage();
+          break;
+      }
+    }
+
+    function renderHomePage() {
+      const mainContent = document.getElementById('main-content');
+      mainContent.innerHTML = `
+        <div class="gradient-bg text-white px-6 py-24">
+          <div class="max-w-7xl mx-auto text-center fade-in">
+            <h1 style="font-size: 56px; line-height: 1.1;" class="hero-text font-extrabold mb-6 center-heading">Donate Blood, Save Lives</h1>
+            <p style="font-size: 20.8px; line-height: 1.6; font-weight: 400;" class="mb-8 opacity-90 center-heading max-w-3xl mx-auto">Every donation counts. Join our mission to save lives today.</p>
+            <div class="flex gap-4 justify-center">
+              <button onclick="navigateTo('donors')" style="background: white; color: #dc2626; font-size: 17.6px;" class="px-10 py-4 rounded-xl font-bold shadow-lg hover:shadow-xl transition-all">
+                Register Now
+              </button>
+              <button onclick="navigateTo('search')" style="background: rgba(255,255,255,0.2); font-size: 17.6px;" class="px-10 py-4 rounded-xl font-bold text-white hover:bg-white hover:bg-opacity-30 transition-all">
+                Find Blood Banks
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="max-w-7xl mx-auto px-6 py-16">
+          <h2 style="color: #1f2937; font-size: 40px;" class="font-extrabold mb-12 center-heading">Why Donate Blood?</h2>
+          
+          <div class="grid md:grid-cols-3 gap-8 mb-16">
+            <div style="background: #ffffff;" class="rounded-2xl p-8 shadow-lg card-hover">
+              <div class="text-center mb-6">
+                <div style="background: rgba(220, 38, 38, 0.2); color: #dc2626; font-size: 40px;" class="w-20 h-20 rounded-full flex items-center justify-center mx-auto font-bold">
+                  💉
+                </div>
+              </div>
+              <h3 style="color: #1f2937; font-size: 20.8px;" class="font-bold mb-4 center-heading">Save Lives</h3>
+              <p style="color: #1f2937; font-size: 16px; opacity: 0.7; text-align: center;" class="leading-relaxed">One donation can save up to 3 lives. Your contribution makes a real difference.</p>
+            </div>
+
+            <div style="background: #ffffff;" class="rounded-2xl p-8 shadow-lg card-hover">
+              <div class="text-center mb-6">
+                <div style="background: rgba(220, 38, 38, 0.2); color: #dc2626; font-size: 40px;" class="w-20 h-20 rounded-full flex items-center justify-center mx-auto font-bold">
+                  ❤️
+                </div>
+              </div>
+              <h3 style="color: #1f2937; font-size: 20.8px;" class="font-bold mb-4 center-heading">Health Benefits</h3>
+              <p style="color: #1f2937; font-size: 16px; opacity: 0.7; text-align: center;" class="leading-relaxed">Regular blood donation helps maintain healthy iron levels and cardiovascular health.</p>
+            </div>
+
+            <div style="background: #ffffff;" class="rounded-2xl p-8 shadow-lg card-hover">
+              <div class="text-center mb-6">
+                <div style="background: rgba(220, 38, 38, 0.2); color: #dc2626; font-size: 40px;" class="w-20 h-20 rounded-full flex items-center justify-center mx-auto font-bold">
+                  🤝
+                </div>
+              </div>
+              <h3 style="color: #1f2937; font-size: 20.8px;" class="font-bold mb-4 center-heading">Community Impact</h3>
+              <p style="color: #1f2937; font-size: 16px; opacity: 0.7; text-align: center;" class="leading-relaxed">Join thousands of donors making a positive impact in your community every day.</p>
+            </div>
+          </div>
+
+          <div class="grid md:grid-cols-4 gap-6">
+            <div style="background: #ffffff;" class="rounded-2xl p-6 shadow-lg text-center">
+              <div style="color: #dc2626; font-size: 48px;" class="font-extrabold mb-2">${donors.length}</div>
+              <p style="color: #1f2937; font-size: 16px;" class="font-semibold center-heading">Active Donors</p>
+            </div>
+            <div style="background: #ffffff;" class="rounded-2xl p-6 shadow-lg text-center">
+              <div style="color: #dc2626; font-size: 48px;" class="font-extrabold mb-2">500K+</div>
+              <p style="color: #1f2937; font-size: 16px;" class="font-semibold center-heading">Lives Saved</p>
+            </div>
+            <div style="background: #ffffff;" class="rounded-2xl p-6 shadow-lg text-center">
+              <div style="color: #dc2626; font-size: 48px;" class="font-extrabold mb-2">250+</div>
+              <p style="color: #1f2937; font-size: 16px;" class="font-semibold center-heading">Blood Banks</p>
+            </div>
+            <div style="background: #ffffff;" class="rounded-2xl p-6 shadow-lg text-center">
+              <div style="color: #dc2626; font-size: 48px;" class="font-extrabold mb-2">24/7</div>
+              <p style="color: #1f2937; font-size: 16px;" class="font-semibold center-heading">Available</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDonorsPage() {
+      const mainContent = document.getElementById('main-content');
+      mainContent.innerHTML = `
+        <div class="max-w-7xl mx-auto px-6 py-16">
+          <h1 style="color: #1f2937; font-size: 44.8px;" class="font-extrabold mb-4 center-heading fade-in">Donor Registration</h1>
+          <p style="color: #1f2937; font-size: 17.6px; opacity: 0.7;" class="mb-12 center-heading">Register to become a life-saving blood donor</p>
+
+          <div class="grid md:grid-cols-2 gap-10">
+            <div style="background: #ffffff;" class="rounded-2xl shadow-xl p-8 fade-in">
+              <h2 style="color: #1f2937; font-size: 25.6px;" class="font-bold mb-6 center-heading">Registration Form</h2>
+              
+              <form id="donor-form" class="space-y-5">
+                <div>
+                  <label for="donor-name" style="color: #1f2937; font-size: 15.2px;" class="block mb-2 font-semibold">Full Name *</label>
+                  <input type="text" id="donor-name" required style="border: 2px solid rgba(239, 68, 68, 0.4); font-size: 16px; color: #1f2937;" class="w-full px-4 py-3 rounded-lg focus:outline-none focus:border-2" placeholder="Enter your full name">
+                </div>
+
+                <div>
+                  <label for="blood-type" style="color: #1f2937; font-size: 15.2px;" class="block mb-2 font-semibold">Blood Type *</label>
+                  <select id="blood-type" required style="border: 2px solid rgba(239, 68, 68, 0.4); font-size: 16px; color: #1f2937;" class="w-full px-4 py-3 rounded-lg focus:outline-none focus:border-2">
+                    <option value="">Select Blood Type</option>
+                    <option value="A+">A+</option>
+                    <option value="A-">A-</option>
+                    <option value="B+">B+</option>
+                    <option value="B-">B-</option>
+                    <option value="AB+">AB+</option>
+                    <option value="AB-">AB-</option>
+                    <option value="O+">O+</option>
+                    <option value="O-">O-</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="contact" style="color: #1f2937; font-size: 15.2px;" class="block mb-2 font-semibold">Contact Number *</label>
+                  <input type="tel" id="contact" required style="border: 2px solid rgba(239, 68, 68, 0.4); font-size: 16px; color: #1f2937;" class="w-full px-4 py-3 rounded-lg focus:outline-none focus:border-2" placeholder="(555) 123-4567">
+                </div>
+
+                <div>
+                  <label for="email" style="color: #1f2937; font-size: 15.2px;" class="block mb-2 font-semibold">Email Address *</label>
+                  <input type="email" id="email" required style="border: 2px solid rgba(239, 68, 68, 0.4); font-size: 16px; color: #1f2937;" class="w-full px-4 py-3 rounded-lg focus:outline-none focus:border-2" placeholder="your@email.com">
+                </div>
+
+                <div>
+                  <label for="donation-date" style="color: #1f2937; font-size: 15.2px;" class="block mb-2 font-semibold">Last Donation Date *</label>
+                  <input type="date" id="donation-date" required style="border: 2px solid rgba(239, 68, 68, 0.4); font-size: 16px; color: #1f2937;" class="w-full px-4 py-3 rounded-lg focus:outline-none focus:border-2">
+                </div>
+
+                <button type="submit" id="submit-btn" style="background: #dc2626; font-size: 16.8px; color: white;" class="w-full py-4 rounded-lg font-bold hover:opacity-90 transition-all disabled:opacity-50">
+                  Register as Donor
+                </button>
+              </form>
+            </div>
+
+            <div>
+              <div style="background: #ffffff;" class="rounded-2xl shadow-xl p-8 mb-6">
+                <h2 style="color: #1f2937; font-size: 25.6px;" class="font-bold mb-6 center-heading">Registered Donors (${donors.length})</h2>
+                <div id="donor-list" class="space-y-4 max-h-96 overflow-y-auto"></div>
+                <div id="empty-state" style="color: #1f2937; opacity: 0.5; font-size: 16px;" class="text-center py-12 ${donors.length > 0 ? 'hidden' : ''}">
+                  <p class="center-heading">No donors registered yet</p>
+                  <p class="text-sm mt-2 center-heading">Be the first to register!</p>
+                </div>
+              </div>
+
+              <div style="background: rgba(220, 38, 38, 0.1);" class="rounded-2xl p-6">
+                <h3 style="color: #1f2937; font-size: 19.2px;" class="font-bold mb-4 center-heading">Eligibility Criteria</h3>
+                <ul style="color: #1f2937; font-size: 14.4px; opacity: 0.8;" class="space-y-2">
+                  <li>✓ Age: 18-65 years</li>
+                  <li>✓ Weight: Minimum 50 kg</li>
+                  <li>✓ Hemoglobin: 12.5+ g/dL</li>
+                  <li>✓ Good health condition</li>
+                  <li>✓ 3 months gap between donations</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('donor-form').addEventListener('submit', handleDonorSubmit);
+      renderDonorList();
+    }
+
+    function renderSearchPage() {
+      const mainContent = document.getElementById('main-content');
+      mainContent.innerHTML = `
+        <div class="max-w-7xl mx-auto px-6 py-16">
+          <h1 style="color: #1f2937; font-size: 44.8px;" class="font-extrabold mb-4 center-heading fade-in">Find Blood Banks</h1>
+          <p style="color: #1f2937; font-size: 17.6px; opacity: 0.7;" class="mb-12 center-heading">Locate nearby blood banks and check availability</p>
+
+          <div style="background: #ffffff;" class="rounded-2xl shadow-xl p-8 mb-10">
+            <div class="grid md:grid-cols-3 gap-4">
+              <div>
+                <label style="color: #1f2937; font-size: 15.2px;" class="block mb-2 font-semibold">Blood Type</label>
+                <select id="search-blood-type" style="border: 2px solid rgba(239, 68, 68, 0.4); font-size: 16px; color: #1f2937;" class="w-full px-4 py-3 rounded-lg">
+                  <option value="">All Types</option>
+                  <option value="A+">A+</option>
+                  <option value="A-">A-</option>
+                  <option value="B+">B+</option>
+                  <option value="B-">B-</option>
+                  <option value="AB+">AB+</option>
+                  <option value="AB-">AB-</option>
+                  <option value="O+">O+</option>
+                  <option value="O-">O-</option>
+                </select>
+              </div>
+              <div>
+                <label style="color: #1f2937; font-size: 15.2px;" class="block mb-2 font-semibold">Location</label>
+                <input type="text" id="search-location" placeholder="Enter city or zip code" style="border: 2px solid rgba(239, 68, 68, 0.4); font-size: 16px; color: #1f2937;" class="w-full px-4 py-3 rounded-lg">
+              </div>
+              <div class="flex items-end">
+                <button onclick="searchBloodBanks()" style="background: #dc2626; color: white; font-size: 16px;" class="w-full px-6 py-3 rounded-lg font-bold hover:opacity-90 transition-all">
+                  Search
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <h2 style="color: #1f2937; font-size: 28.8px;" class="font-bold mb-8 center-heading">Available Blood Banks</h2>
+
+          <div id="blood-banks-container" class="grid md:grid-cols-2 gap-6">
+            ${bloodBanks.map(bank => `
+              <div style="background: #ffffff;" class="rounded-2xl shadow-lg p-6 card-hover fade-in">
+                <h3 style="color: #1f2937; font-size: 20.8px;" class="font-bold mb-4 center-heading">${bank.name}</h3>
+                <div style="color: #1f2937; opacity: 0.7; font-size: 14.4px;" class="space-y-2 mb-4">
+                  <p>📍 ${bank.location}</p>
+                  <p>📞 ${bank.phone}</p>
+                  <p>🕒 ${bank.hours}</p>
+                </div>
+                <div class="mb-4">
+                  <p style="color: #1f2937; font-size: 14.4px;" class="font-bold mb-2 center-heading">Available Blood Types:</p>
+                  <div class="flex flex-wrap gap-2 justify-center">
+                    ${bank.types.map(type => `
+                      <span style="background: rgba(220, 38, 38, 0.2); color: #dc2626; font-size: 13.6px;" class="px-3 py-1 rounded-full font-bold">
+                        ${type}
+                      </span>
+                    `).join('')}
+                  </div>
+                </div>
+                <button onclick="contactBank('${bank.name}')" style="background: #dc2626; color: white; font-size: 15.2px;" class="w-full px-4 py-3 rounded-lg font-bold hover:opacity-90 transition-all">
+                  Contact Bank
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAboutPage() {
+      const mainContent = document.getElementById('main-content');
+      mainContent.innerHTML = `
+        <div class="max-w-5xl mx-auto px-6 py-16">
+          <h1 style="color: #1f2937; font-size: 44.8px;" class="font-extrabold mb-4 center-heading fade-in">About Blood Donation</h1>
+          <p style="color: #1f2937; font-size: 17.6px; opacity: 0.7;" class="mb-12 center-heading">Understanding the life-saving process</p>
+
+          <div class="space-y-8">
+            <div style="background: #ffffff;" class="rounded-2xl shadow-xl p-8 fade-in">
+              <h2 style="color: #dc2626; font-size: 32px;" class="font-bold mb-4 center-heading">Our Mission</h2>
+              <p style="color: #1f2937; font-size: 16.8px; opacity: 0.8; line-height: 1.8; text-align: center;" class="leading-relaxed">
+                We connect blood donors with patients in need through a comprehensive management system. Every donation saves lives, and we're here to make the process simple, safe, and rewarding.
+              </p>
+            </div>
+
+            <div style="background: #ffffff;" class="rounded-2xl shadow-xl p-8 fade-in">
+              <h2 style="color: #dc2626; font-size: 32px;" class="font-bold mb-6 center-heading">Donation Process</h2>
+              <div class="space-y-6">
+                <div class="flex gap-4">
+                  <div style="background: #dc2626; color: white; font-size: 19.2px;" class="w-12 h-12 rounded-full flex items-center justify-center font-bold flex-shrink-0">1</div>
+                  <div>
+                    <h3 style="color: #1f2937; font-size: 19.2px;" class="font-bold mb-2 center-heading">Registration</h3>
+                    <p style="color: #1f2937; font-size: 16px; opacity: 0.7; text-align: center;">Complete a simple registration form with your details</p>
+                  </div>
+                </div>
+                <div class="flex gap-4">
+                  <div style="background: #dc2626; color: white; font-size: 19.2px;" class="w-12 h-12 rounded-full flex items-center justify-center font-bold flex-shrink-0">2</div>
+                  <div>
+                    <h3 style="color: #1f2937; font-size: 19.2px;" class="font-bold mb-2 center-heading">Health Screening</h3>
+                    <p style="color: #1f2937; font-size: 16px; opacity: 0.7; text-align: center;">Quick health check to ensure safe donation</p>
+                  </div>
+                </div>
+                <div class="flex gap-4">
+                  <div style="background: #dc2626; color: white; font-size: 19.2px;" class="w-12 h-12 rounded-full flex items-center justify-center font-bold flex-shrink-0">3</div>
+                  <div>
+                    <h3 style="color: #1f2937; font-size: 19.2px;" class="font-bold mb-2 center-heading">Donation</h3>
+                    <p style="color: #1f2937; font-size: 16px; opacity: 0.7; text-align: center;">Safe blood collection process (10-15 minutes)</p>
+                  </div>
+                </div>
+                <div class="flex gap-4">
+                  <div style="background: #dc2626; color: white; font-size: 19.2px;" class="w-12 h-12 rounded-full flex items-center justify-center font-bold flex-shrink-0">4</div>
+                  <div>
+                    <h3 style="color: #1f2937; font-size: 19.2px;" class="font-bold mb-2 center-heading">Recovery</h3>
+                    <p style="color: #1f2937; font-size: 16px; opacity: 0.7; text-align: center;">Rest and refreshments before you go</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div style="background: #ffffff;" class="rounded-2xl shadow-xl p-8 fade-in">
+              <h2 style="color: #dc2626; font-size: 32px;" class="font-bold mb-4 center-heading">Blood Type Information</h2>
+              <div class="grid md:grid-cols-2 gap-4">
+                <div style="background: rgba(220, 38, 38, 0.1); border-left: 4px solid #dc2626;" class="p-4 rounded-lg">
+                  <p style="color: #1f2937; font-size: 17.6px;" class="font-bold mb-2 center-heading">O- Universal Donor</p>
+                  <p style="color: #1f2937; font-size: 14.4px; opacity: 0.7; text-align: center;">Can donate to all blood types</p>
+                </div>
+                <div style="background: rgba(220, 38, 38, 0.1); border-left: 4px solid #dc2626;" class="p-4 rounded-lg">
+                  <p style="color: #1f2937; font-size: 17.6px;" class="font-bold mb-2 center-heading">AB+ Universal Recipient</p>
+                  <p style="color: #1f2937; font-size: 14.4px; opacity: 0.7; text-align: center;">Can receive from all blood types</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderContactPage() {
+      const mainContent = document.getElementById('main-content');
+      mainContent.innerHTML = `
+        <div class="max-w-5xl mx-auto px-6 py-16">
+          <h1 style="color: #1f2937; font-size: 44.8px;" class="font-extrabold mb-4 center-heading fade-in">Contact Us</h1>
+          <p style="color: #1f2937; font-size: 17.6px; opacity: 0.7;" class="mb-12 center-heading">We're here to help you save lives</p>
+
+          <div class="grid md:grid-cols-2 gap-10">
+            <div style="background: #ffffff;" class="rounded-2xl shadow-xl p-8 fade-in">
+              <h2 style="color: #1f2937; font-size: 25.6px;" class="font-bold mb-6 center-heading">Send us a Message</h2>
+              
+              <form id="contact-form" class="space-y-5">
+                <div>
+                  <label for="contact-name" style="color: #1f2937; font-size: 15.2px;" class="block mb-2 font-semibold">Your Name *</label>
+                  <input type="text" id="contact-name" required style="border: 2px solid rgba(239, 68, 68, 0.4); font-size: 16px; color: #1f2937;" class="w-full px-4 py-3 rounded-lg focus:outline-none" placeholder="Enter your name">
+                </div>
+
+                <div>
+                  <label for="contact-email" style="color: #1f2937; font-size: 15.2px;" class="block mb-2 font-semibold">Email Address *</label>
+                  <input type="email" id="contact-email" required style="border: 2px solid rgba(239, 68, 68, 0.4); font-size: 16px; color: #1f2937;" class="w-full px-4 py-3 rounded-lg focus:outline-none" placeholder="your@email.com">
+                </div>
+
+                <div>
+                  <label for="contact-subject" style="color: #1f2937; font-size: 15.2px;" class="block mb-2 font-semibold">Subject *</label>
+                  <input type="text" id="contact-subject" required style="border: 2px solid rgba(239, 68, 68, 0.4); font-size: 16px; color: #1f2937;" class="w-full px-4 py-3 rounded-lg focus:outline-none" placeholder="What is this about?">
+                </div>
+
+                <div>
+                  <label for="contact-message" style="color: #1f2937; font-size: 15.2px;" class="block mb-2 font-semibold">Message *</label>
+                  <textarea id="contact-message" required rows="5" style="border: 2px solid rgba(239, 68, 68, 0.4); font-size: 16px; color: #1f2937;" class="w-full px-4 py-3 rounded-lg focus:outline-none resize-none" placeholder="Your message here..."></textarea>
+                </div>
+
+                <button type="submit" style="background: #dc2626; font-size: 16.8px; color: white;" class="w-full py-4 rounded-lg font-bold hover:opacity-90 transition-all">
+                  Send Message
+                </button>
+              </form>
+            </div>
+
+            <div class="space-y-6">
+              <div style="background: #ffffff;" class="rounded-2xl shadow-xl p-8 fade-in">
+                <h2 style="color: #1f2937; font-size: 25.6px;" class="font-bold mb-6 center-heading">Contact Information</h2>
+                <div class="space-y-4" style="font-size: 16px;">
+                  <div class="flex items-start gap-4">
+                    <div style="background: rgba(220, 38, 38, 0.2); color: #dc2626;" class="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 text-xl">
+                      📞
+                    </div>
+                    <div>
+                      <p style="color: #1f2937;" class="font-bold mb-1 center-heading">Phone</p>
+                      <p style="color: #1f2937; opacity: 0.7; text-align: center;">1-800-DONATE-NOW</p>
+                      <p style="color: #1f2937; opacity: 0.7; text-align: center;">(555) 123-4567</p>
+                    </div>
+                  </div>
+                  <div class="flex items-start gap-4">
+                    <div style="background: rgba(220, 38, 38, 0.2); color: #dc2626;" class="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 text-xl">
+                      📧
+                    </div>
+                    <div>
+                      <p style="color: #1f2937;" class="font-bold mb-1 center-heading">Email</p>
+                      <p style="color: #1f2937; opacity: 0.7; text-align: center;">info@lifesaver.org</p>
+                      <p style="color: #1f2937; opacity: 0.7; text-align: center;">support@lifesaver.org</p>
+                    </div>
+                  </div>
+                  <div class="flex items-start gap-4">
+                    <div style="background: rgba(220, 38, 38, 0.2); color: #dc2626;" class="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 text-xl">
+                      📍
+                    </div>
+                    <div>
+                      <p style="color: #1f2937;" class="font-bold mb-1 center-heading">Address</p>
+                      <p style="color: #1f2937; opacity: 0.7; text-align: center;">123 Healthcare Plaza</p>
+                      <p style="color: #1f2937; opacity: 0.7; text-align: center;">Medical District, MD 12345</p>
+                    </div>
+                  </div>
+                  <div class="flex items-start gap-4">
+                    <div style="background: rgba(220, 38, 38, 0.2); color: #dc2626;" class="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 text-xl">
+                      🕒
+                    </div>
+                    <div>
+                      <p style="color: #1f2937;" class="font-bold mb-1 center-heading">Hours</p>
+                      <p style="color: #1f2937; opacity: 0.7; text-align: center;">Monday - Friday: 8AM - 8PM</p>
+                      <p style="color: #1f2937; opacity: 0.7; text-align: center;">Saturday - Sunday: 9AM - 6PM</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div style="background: #dc2626; color: white;" class="rounded-2xl p-8 text-center">
+                <h3 style="font-size: 22.4px;" class="font-bold mb-3 center-heading">Emergency?</h3>
+                <p style="font-size: 16px;" class="mb-4 opacity-90 center-heading">For urgent blood requirements, call our 24/7 hotline</p>
+                <p style="font-size: 28.8px;" class="font-bold center-heading">1-800-URGENT</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('contact-form').addEventListener('submit', handleContactSubmit);
+    }
+
+    function handleDonorSubmit(e) {
+      e.preventDefault();
+
+      const submitBtn = document.getElementById('submit-btn');
+      submitBtn.textContent = "Registering...";
+      submitBtn.disabled = true;
+
+      const donorData = {
+        id: Date.now().toString(),
+        donor_name: document.getElementById('donor-name').value,
+        blood_type: document.getElementById('blood-type').value,
+        contact: document.getElementById('contact').value,
+        email: document.getElementById('email').value,
+        donation_date: document.getElementById('donation-date').value,
+        status: "Active",
+        created_at: new Date().toISOString()
+      };
+
+      donors.push(donorData);
+      saveDonors();
+
+      setTimeout(() => {
+        submitBtn.textContent = "Register as Donor";
+        submitBtn.disabled = false;
+        showToast("Registration successful! Thank you for being a hero!", "success");
+        document.getElementById('donor-form').reset();
+        renderDonorList();
+        
+        // Re-render the entire donors page to update the count in the header
+        renderDonorsPage();
+      }, 500);
+    }
+
+    function handleContactSubmit(e) {
+      e.preventDefault();
+      showToast("Message sent successfully! We'll get back to you soon.", "success");
+      document.getElementById('contact-form').reset();
+    }
+
+    function renderDonorList() {
+      const listContainer = document.getElementById('donor-list');
+      const emptyState = document.getElementById('empty-state');
+
+      if (!listContainer) return;
+
+      if (donors.length === 0) {
+        listContainer.innerHTML = '';
+        if (emptyState) {
+          emptyState.classList.remove('hidden');
+          emptyState.style.display = 'block';
+        }
+        return;
+      }
+
+      if (emptyState) {
+        emptyState.classList.add('hidden');
+        emptyState.style.display = 'none';
+      }
+
+      listContainer.innerHTML = donors.map((donor, index) => `
+        <div class="border-b pb-4 last:border-b-0" style="border-color: rgba(239, 68, 68, 0.2);">
+          <div class="flex justify-between items-start">
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <h3 style="color: #1f2937; font-size: 16.8px;" class="font-bold">${donor.donor_name}</h3>
+                <span style="background: #dc2626; color: white; font-size: 12px;" class="px-2 py-1 rounded-full font-bold">
+                  ${donor.blood_type}
+                </span>
+              </div>
+              <div style="color: #1f2937; opacity: 0.6; font-size: 13.6px;">
+                <p>📞 ${donor.contact}</p>
+                <p>�� ${donor.email}</p>
+                <p>📅 ${new Date(donor.donation_date).toLocaleDateString()}</p>
+              </div>
+            </div>
+            <button onclick="removeDonor(${index})" style="color: #ef4444; font-size: 12.8px;" class="px-3 py-1 rounded hover:opacity-70 font-semibold">
+              Remove
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function removeDonor(index) {
+      donors.splice(index, 1);
+      saveDonors();
+      showToast("Donor removed successfully", "success");
+      renderDonorsPage();
+    }
+
+    function searchBloodBanks() {
+      const bloodType = document.getElementById('search-blood-type').value;
+      const location = document.getElementById('search-location').value.toLowerCase();
+      
+      let filteredBanks = bloodBanks;
+      
+      // Filter by blood type
+      if (bloodType) {
+        filteredBanks = filteredBanks.filter(bank => bank.types.includes(bloodType));
+      }
+      
+      // Filter by location
+      if (location) {
+        filteredBanks = filteredBanks.filter(bank => 
+          bank.location.toLowerCase().includes(location) || 
+          bank.name.toLowerCase().includes(location)
+        );
+      }
+      
+      const container = document.getElementById('blood-banks-container');
+      
+      if (filteredBanks.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-2 text-center py-12">
+            <p style="color: #1f2937; font-size: 18px; opacity: 0.6;">No blood banks found matching your criteria.</p>
+            <p style="color: #1f2937; font-size: 14px; opacity: 0.5;" class="mt-2">Try adjusting your search filters.</p>
+          </div>
+        `;
+        showToast("No matching blood banks found", "error");
+      } else {
+        container.innerHTML = filteredBanks.map(bank => `
+          <div style="background: #ffffff;" class="rounded-2xl shadow-lg p-6 card-hover fade-in">
+            <h3 style="color: #1f2937; font-size: 20.8px;" class="font-bold mb-4 center-heading">${bank.name}</h3>
+            <div style="color: #1f2937; opacity: 0.7; font-size: 14.4px;" class="space-y-2 mb-4">
+              <p>📍 ${bank.location}</p>
+              <p>📞 ${bank.phone}</p>
+              <p>🕒 ${bank.hours}</p>
+            </div>
+            <div class="mb-4">
+              <p style="color: #1f2937; font-size: 14.4px;" class="font-bold mb-2 center-heading">Available Blood Types:</p>
+              <div class="flex flex-wrap gap-2 justify-center">
+                ${bank.types.map(type => `
+                  <span style="background: rgba(220, 38, 38, 0.2); color: #dc2626; font-size: 13.6px;" class="px-3 py-1 rounded-full font-bold">
+                    ${type}
+                  </span>
+                `).join('')}
+              </div>
+            </div>
+            <button onclick="contactBank('${bank.name}')" style="background: #dc2626; color: white; font-size: 15.2px;" class="w-full px-4 py-3 rounded-lg font-bold hover:opacity-90 transition-all">
+              Contact Bank
+            </button>
+          </div>
+        `).join('');
+        showToast(`Found ${filteredBanks.length} blood bank(s)`, "success");
+      }
+    }
+
+    function contactBank(bankName) {
+      showToast(`Connecting to ${bankName}...`, "success");
+    }
+
+    function showToast(message, type) {
+      const toast = document.getElementById('toast');
+      const toastMessage = document.getElementById('toast-message');
+      if (!toast || !toastMessage) return;
+
+      toast.style.background = type === "error" ? '#ef4444' : '#dc2626';
+      toastMessage.style.color = "white";
+      toastMessage.textContent = message;
+      toast.classList.remove('hidden');
+
+      setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 3000);
+    }
+
+    window.navigateTo = navigateTo;
+    window.removeDonor = removeDonor;
+    window.searchBloodBanks = searchBloodBanks;
+    window.contactBank = contactBank;
+
+    initializeApp();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9a17a58c7552914f',t:'MTc2MzYzODU1NS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
